@@ -92,10 +92,10 @@ mise run docker:smoke  # сборка + автоматическая прове�
 
 ### Фактический хостинг: VPS в Docker (каталог `deploy/`)
 
-Контейнер поднимается compose'ом (`deploy/compose.yaml`: `restart: unless-stopped`,
-healthcheck на `/api/health`, порт опубликован только на `127.0.0.1`), наружу смотрит
-Caddy (`deploy/Caddyfile`) с автоматическим HTTPS для домена. Пошаговые действия человека —
-сборка или перенос образа, запуск, настройка прокси — в `deploy/README.md`. Проверка
+Оба контейнера поднимаются одним compose (`deploy/compose.yaml`: приложение `app` с
+`restart: unless-stopped` и healthcheck на `/api/health`, рядом контейнер `caddy` с
+`deploy/Caddyfile` для автоматического HTTPS по Let's Encrypt). Пошаговые действия —
+сборка или перенос образа и запуск стека — в `deploy/README.md`. Проверка
 публичной ссылки — браузерный сценарий гостя и владельца с отказом повторной брони (409):
 
 ```bash

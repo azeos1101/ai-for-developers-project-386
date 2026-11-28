@@ -6,13 +6,11 @@
 
 Публичная ссылка после выката: <https://hexlet-ai-386.6411130.xyz>.
 
-## Что должно быть готово на VPS (человек, один раз)
+## Что должно быть готово на VPS (один раз)
 
-1. Учётка без sudo для повседневных шагов и вход в группу `docker` (или команды ниже
-   запускать через sudo).
-2. Docker + плагин `docker compose`.
-3. Домен `hexlet-ai-386.6411130.xyz`: A-запись указывает на VPS (прописывает владелец).
-4. Caddy для обратного прокси и HTTPS (установка — по инструкции дистрибутива).
+1. Docker + плагин `docker compose` (и пользователь в группе `docker` или `sudo`).
+2. Домен `hexlet-ai-386.6411130.xyz`: A-запись указывает на внешний IP VPS.
+3. Открытые входящие порты `80/tcp` и `443/tcp` (`443/udp` опционально для HTTP/3) в firewall VPS.
 
 ## 1. Образ: собрать или перенести
 
@@ -24,39 +22,25 @@ cd ai-for-developers-project-386
 docker build -t hexlet-ai-386:latest .
 ```
 
-Вариант Б — собрать локально и перенести образ (на VPS не нужен исходник):
+Вариант Б — собрать локально и перенести образ (на VPS не нужен исходник и достаточно скопировать `deploy/`):
 
 ```bash
 docker build -t hexlet-ai-386:latest .
-docker save hexlet-ai-386:latest | ssh ИМЯ_ПОЛЬЗОВАТЕЛЯ@АДРЕС_VPS docker load
+docker save hexlet-ai-386:latest | gzip | ssh ИМЯ_ПОЛЬЗОВАТЕЛЯ@АДРЕС_VPS "gunzip | docker load"
 ```
 
-## 2. Запуск контейнера
+## 2. Запуск контейнеров (приложение + Caddy)
 
 ```bash
-cd ai-for-developers-project-386/deploy
+cd deploy
 docker compose up -d
-docker compose ps            # статус healthy — через ~10–15 с после старта
-docker compose logs -f app   # логи puma, остановка — Ctrl+C
+docker compose ps             # app станет healthy через ~10–15 с, затем поднимется caddy
+docker compose logs -f caddy  # убедиться, что сертификат Let's Encrypt получен
 ```
 
-Контейнер слушает `0.0.0.0:8080` внутри себя и опубликован только на loopback
-`127.0.0.1:8081` — снаружи доступен лишь через прокси. `restart: unless-stopped`
-возвращает его в работу после перезагрузки VPS.
+Контейнер `app` слушает `0.0.0.0:8080` внутри себя (на хосте опубликован только на loopback `127.0.0.1:8081` для отладки), а контейнер `caddy` принимает трафик на портах `80`/`443`, автоматически получает и продлевает сертификат Let's Encrypt (хранится в volume `caddy_data`), редиректит HTTP → HTTPS и проксирует запросы на `app:8080`. `restart: unless-stopped` возвращает оба контейнера в работу после перезагрузки VPS.
 
-## 3. Обратный прокси (человек, один раз)
-
-Содержимое `Caddyfile` добавить в конфигурацию Caddy (обычно `/etc/caddy/Caddyfile`)
-и перезагрузить прокси, например:
-
-```bash
-sudo systemctl reload caddy
-```
-
-Caddy сам получит и продлит сертификат Let's Encrypt для домена; HTTP он сам
-редиректит на HTTPS.
-
-## 4. Проверка развёрнутого сервиса
+## 3. Проверка развёрнутого сервиса
 
 ```bash
 curl -fsS https://hexlet-ai-386.6411130.xyz/api/health   # {"status":"ok"}
@@ -72,8 +56,9 @@ E2E_BASE_URL=https://hexlet-ai-386.6411130.xyz mise run test:e2e:remote
 
 ```bash
 docker build -t hexlet-ai-386:latest .        # или docker save/load, см. п. 1
-cd deploy && docker compose up -d             # compose пересоздаст контейнер
+cd deploy && docker compose up -d             # compose пересоздаст app; сертификат в caddy_data сохранится
 ```
 
 После обновления хранилище пусто: типы встреч создаются заново — через форму на `/events`
-или `mise run setup` с `PORT`/адресом удалённого сервиса.
+или через `script/setup.rb` (например, `docker exec -i hexlet-ai-386 env PORT=8080 ruby < script/setup.rb`
+либо `PORT=8081 mise run setup` через SSH-туннель на `127.0.0.1:8081`).

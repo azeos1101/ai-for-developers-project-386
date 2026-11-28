@@ -1,4 +1,5 @@
-# Шаг 6 (#33): запуск образа на VPS. Команды — из этого каталога: docker compose up -d.
+# Шаг 6 (#33): запуск приложения и Caddy в Docker на VPS.
+# Команды — из этого каталога: docker compose up -d.
 services:
   app:
     # Имя образа: собирается локально или на VPS (docker build -t hexlet-ai-386:latest .
@@ -11,8 +12,8 @@ services:
     # Приложение слушает порт из переменной PORT (Dockerfile), контейнер — 0.0.0.0:8080.
     environment:
       PORT: "8080"
-    # Порт публикуется только на loopback: наружу смотрит обратный прокси (Caddyfile),
-    # контейнер снаружи напрямую недоступен.
+    # Порт опубликован только на loopback для локальной диагностики на VPS;
+    # наружу сервис отдаёт контейнер caddy по внутренней сети compose (app:8080).
     ports:
       - "127.0.0.1:8081:8080"
     # Контейнер переживает перезапуск VPS и падения процесса.
@@ -24,3 +25,25 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  caddy:
+    # Обратный прокси с автоматическим HTTPS (Let's Encrypt) для домена из Caddyfile.
+    image: caddy:2-alpine
+    container_name: hexlet-ai-386-caddy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  # Сертификаты Let's Encrypt сохраняются между перезапусками контейнера caddy.
+  caddy_data:
+  caddy_config:

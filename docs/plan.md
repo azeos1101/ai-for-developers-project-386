@@ -20,7 +20,7 @@
 
 **2026-11-20:** шаг 5 ✅ (этап E): тикеты #20–#32 реализованы Qwen через `implement-spec`, ветка `spec-19-booking` влита в master (bf43a6b); 57 rack-тестов (260 проверок), 30 e2e, Schemathesis (`mise run check:contract`) зелёный. Ревью Kimi нашло 2 ошибки валидации — исправлены до влития. release-please: ветка релиза создаётся; PR ждёт разрешения Actions создавать PR в настройках репозитория. Дальше — шаг 6 (Docker, деплой на VPS, Render в README).
 
-**2026-11-20:** шаг 6 (этап F, issue #33): ветка `step-6-docker` — многоэтапный `Dockerfile` (node 25.9.0 → ruby 3.3.11-slim, только production-гемы, не-root, старт по `PORT`) + `docker:smoke`; e2e удалённого сценария (`E2E_BASE_URL` + `test:e2e:remote`, работает и на непустом хранилище); шаблон MCP Render в `opencode.json` (ключ из `{env:RENDER_API_KEY}`); `deploy/` — compose, Caddyfile и инструкция для человека. Осталось: человек выкатывает образ на VPS (`.44`) по `deploy/README.md`, после чего контролёр проверяет сценарий по публичной ссылке.
+**2026-11-28:** шаг 6 ✅ (этап F, issue #33): ветка `step-6-docker` влита в master; многоэтапный `Dockerfile` (node 25.9.0 → ruby 3.3.11-slim, только production-гемы, не-root, `RACK_ENV=production`, старт по `PORT`) + `docker:smoke`; e2e удалённого сценария (`E2E_BASE_URL` + `test:e2e:remote`); шаблон MCP Render в `opencode.json`; стек `app` + `caddy` (`caddy:2-alpine` с авто-HTTPS Let's Encrypt) развёрнут на VPS по адресу <https://hexlet-ai-386.6411130.xyz>, `test:e2e:remote` зелёный, демо-данные загружены через `script/setup.rb`.
 
 Исходная таблица (на начало работ):
 
@@ -120,4 +120,4 @@
 
 ## Открытые вопросы
 
-1. VPS `.44`: способ доступа для выката (SSH-пользователь без sudo, есть ли там reverse-proxy/TLS — Caddy/Traefik/nginx). Домен для тестов: **hexlet-ai-386.6411130.xyz**.
+Открытых вопросов нет — все шаги (0–6) завершены, сервис доступен по адресу **https://hexlet-ai-386.6411130.xyz**.

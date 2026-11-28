@@ -161,7 +161,7 @@ test('гость записывается, владелец видит брон�
   const card = bookingsRegion(page).getByRole('article').filter({ hasText: TYPE_NAME })
   await expect(card.getByText(GUEST_NAME, { exact: true })).toBeVisible()
   await expect(card.getByText(GUEST_EMAIL, { exact: true })).toBeVisible()
-  await expect(card.getByText(`Слот: ${day}-${freeSlot!.start}`, { exact: true })).toBeVisible()
+  await expect(card.getByText(`${dayName(day)}, ${freeSlot!.start}–${freeSlot!.end} МСК`, { exact: true })).toBeVisible()
   await expect(card.getByText(`${TYPE_NAME} · 60 мин`, { exact: true })).toBeVisible()
 
   // 6. Отказ повторной брони того же времени: API даёт 409, а гость на экране

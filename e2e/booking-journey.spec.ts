@@ -167,7 +167,7 @@ test('гость записывается от главной, владелец 
   await expect(card).toHaveCount(1)
   await expect(card.getByText(GUEST_NAME, { exact: true })).toBeVisible()
   await expect(card.getByText(GUEST_EMAIL, { exact: true })).toBeVisible()
-  await expect(card.getByText(`Слот: ${day}-${SLOT_START}`, { exact: true })).toBeVisible()
+  await expect(card.getByText(`${dayName(day)}, 10:00–11:00 МСК`, { exact: true })).toBeVisible()
   await expect(card.getByText(`Создано: ${createdCaption(booking!.created_at)}`, { exact: true })).toBeVisible()
   await expect(card.getByText(`${TYPE_NAME} · 60 мин`, { exact: true })).toBeVisible()
 })

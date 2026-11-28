@@ -141,6 +141,7 @@ test('день окна показывает слоты «Свободно», «
   await openDay(page, day)
 
   // 17 кнопок слотов — кнопки по подписи интервала и статуса; «Продолжить» тоже в секции.
+  await expect(slotsRegion(page).getByText('Время: МСК (Europe/Moscow, UTC+3)')).toBeVisible()
   await expect(
     slotsRegion(page).getByRole('button', { name: /^\d\d:\d\d - \d\d:\d\d (Свободно|Занято)$/ }),
   ).toHaveCount(17)
@@ -157,7 +158,7 @@ test('день окна показывает слоты «Свободно», «
   await expect(nextButton).toBeDisabled()
 
   await slotsRegion(page).getByRole('button', { name: '10:00 - 11:00 Свободно' }).click()
-  await expect(infoRegion(page).getByText('10:00 - 11:00')).toBeVisible()
+  await expect(infoRegion(page).getByText('10:00 - 11:00 МСК', { exact: true })).toBeVisible()
   await expect(nextButton).toBeEnabled()
 
   await nextButton.click()

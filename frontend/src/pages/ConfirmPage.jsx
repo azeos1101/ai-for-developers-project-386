@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { apiCreateBooking, apiListMeetingTypes } from '../sdk'
-import { dayCaption, parseDateKey, dateKey } from '../lib/dates'
+import { dayCaption, parseDateKey, dateKey, SERVICE_TIMEZONE_LABEL } from '../lib/dates'
 
 /** @typedef {import('../sdk').MeetingType} MeetingType */
 
@@ -184,7 +184,11 @@ function ConfirmPage() {
           </div>
           <div className="booking-info__item">
             <dt>Время</dt>
-            <dd>{slotInterval(startParam, selectedType.duration)}</dd>
+            <dd>{`${slotInterval(startParam, selectedType.duration)} МСК`}</dd>
+          </div>
+          <div className="booking-info__item">
+            <dt>Часовой пояс</dt>
+            <dd>{SERVICE_TIMEZONE_LABEL}</dd>
           </div>
         </dl>
       </section>

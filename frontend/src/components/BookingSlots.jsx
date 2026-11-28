@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { apiGetAvailability } from '../sdk'
-import { dayCaption } from '../lib/dates'
+import { dayCaption, SERVICE_TIMEZONE_LABEL } from '../lib/dates'
 
 /** @typedef {import('../sdk').MeetingType} MeetingType */
 /** @typedef {import('../sdk').Slot} Slot */
@@ -40,6 +40,7 @@ function BookingSlots({ type, date }) {
   return (
     <div className="booking-side">
       <section className="day-slots" aria-label="Слоты">
+        <p className="day-slots__timezone">{`Время: ${SERVICE_TIMEZONE_LABEL}`}</p>
         {slots === null ? (
           <p className="day-slots__placeholder">Выберите дату в календаре.</p>
         ) : (
@@ -73,7 +74,7 @@ function BookingSlots({ type, date }) {
           </div>
           <div className="booking-info__item">
             <dt>Выбранное время</dt>
-            <dd>{selectedSlot === null ? 'Время не выбрано' : `${selectedSlot.start} - ${selectedSlot.end}`}</dd>
+            <dd>{selectedSlot === null ? 'Время не выбрано' : `${selectedSlot.start} - ${selectedSlot.end} МСК`}</dd>
           </div>
           <div className="booking-info__item">
             <dt>Свободно</dt>

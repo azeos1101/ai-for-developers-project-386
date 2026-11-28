@@ -132,11 +132,12 @@ test('полный путь гостя: слот → подтверждение 
   await page.reload()
   await expect(confirmHeading(page)).toBeVisible()
 
-  // Экран показывает выбранное: тип, дату и интервал слота.
+  // Экран показывает выбранное: тип, дату, интервал слота и часовой пояс.
   const confirmInfo = infoRegion(page)
   await expect(confirmInfo.getByText(TYPE_NAME)).toBeVisible()
   await expect(confirmInfo.getByText(dayCaption(day))).toBeVisible()
-  await expect(confirmInfo.getByText('10:00 - 11:00')).toBeVisible()
+  await expect(confirmInfo.getByText('10:00 - 11:00 МСК', { exact: true })).toBeVisible()
+  await expect(confirmInfo.getByText('МСК (Europe/Moscow, UTC+3)', { exact: true })).toBeVisible()
 
   await page.getByLabel('Имя').fill('Demo User')
   await page.getByLabel('Email').fill('demo@example.com')

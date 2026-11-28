@@ -388,6 +388,12 @@ a {
   color: var(--color-text-muted);
 }
 
+.day-slots__timezone {
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
 .day-slots__placeholder {
   margin: 0 0 16px;
   color: var(--color-text-muted);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiCreateMeetingType, apiListBookings, apiListMeetingTypes } from '../sdk'
+import { bookingSlotCaption } from '../lib/dates'
 
 /** @typedef {import('../sdk').Booking} Booking */
 /** @typedef {import('../sdk').MeetingType} MeetingType */
@@ -159,7 +160,9 @@ function EventsPage() {
             <article className="booking-card" key={booking.id}>
               <h2 className="booking-card__name">{booking.name}</h2>
               <p className="booking-card__email">{booking.email}</p>
-              <p className="booking-card__slot">Слот: {booking.date}-{booking.start}</p>
+              <p className="booking-card__slot">
+                {bookingSlotCaption(booking.date, booking.start, booking.end)}
+              </p>
               <p className="booking-card__created">Создано: {createdCaption(booking.created_at)}</p>
               <p className="booking-card__type">
                 {booking.meeting_type_name} · {booking.duration} мин

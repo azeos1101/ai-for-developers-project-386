@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
 // Список предстоящих броней на странице предстоящих событий по спецификации #19
-// (тикеты #27, user stories 31–33): карточка брони со всеми полями («Слот: …», «Создано: …»,
+// (тикеты #27, user stories 31–33): карточка брони со всеми полями («DD месяца, HH:MM–HH:MM МСК», «Создано: …»,
 // «тип · NN мин») и пустое состояние «Предстоящих событий пока нет.». Файл идёт последовательно
 // на собственном сервере порта 4586 (webServer в конфиге): первый тест проверяет пустое
 // состояние до создания фикстур, хранилище другого сервера для этого не пригоден.
@@ -14,6 +14,27 @@ const TYPE_ID = 'upcoming-bookings-60'
 const TYPE_NAME = 'Грядущий созвон'
 
 const MOSCOW_OFFSET_MS = 3 * 60 * 60 * 1000
+
+const MONTHS_GENITIVE = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+]
+
+function slotCaption(key: string, start: string, end: string): string {
+  const day = Number(key.slice(8, 10))
+  const month = MONTHS_GENITIVE[Number(key.slice(5, 7)) - 1]
+  return `${day} ${month}, ${start}–${end} МСК`
+}
 
 function moscowNow(): Date {
   return new Date(Date.now() + MOSCOW_OFFSET_MS)
@@ -83,7 +104,7 @@ test('созданная через API бронь — карточка со в�
   await expect(card).toHaveCount(1)
   await expect(card.getByText('Мария Смирнова', { exact: true })).toBeVisible()
   await expect(card.getByText('maria@example.com', { exact: true })).toBeVisible()
-  await expect(card.getByText(`Слот: ${day}-10:00`, { exact: true })).toBeVisible()
+  await expect(card.getByText(slotCaption(day, '10:00', '11:00'), { exact: true })).toBeVisible()
   await expect(card.getByText(`Создано: ${createdCaption(createdAt)}`, { exact: true })).toBeVisible()
   await expect(card.getByText(`${TYPE_NAME} · 60 мин`, { exact: true })).toBeVisible()
 

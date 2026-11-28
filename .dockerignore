@@ -13,6 +13,7 @@ frontend/dist/
 contract/tsp-output/
 openapi/
 contract/
+generated/
 e2e/
 test/
 docs/

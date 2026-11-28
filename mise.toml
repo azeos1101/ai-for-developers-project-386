@@ -16,6 +16,7 @@ description = "Зависимости: гемы, компилятор контр
 run = [
   "bundle install",
   "npm ci --prefix contract",
+  "sh -c 'cd contract && npx --no-install openapi-generator-cli version'",
   "npm ci --prefix frontend",
   "npm ci --prefix e2e",
   "mise run e2e:browser",
@@ -39,21 +40,23 @@ description = "Установить git-хуки"
 run = "hk install --mise --legacy"
 
 [tasks.generate]
-description = "TypeSpec → openapi/openapi.yaml"
+description = "TypeSpec → openapi/openapi.yaml → клиентский SDK и серверные заготовки Sinatra"
 dir = "contract"
 run = [
   "npx --no-install tsp compile .",
   "cp tsp-output/@typespec/openapi3/openapi.yaml ../openapi/openapi.yaml",
   "npm run generate:sdk --prefix ../frontend",
+  "rm -rf ../generated/ruby-sinatra",
+  "npx --no-install openapi-generator-cli generate -i ../openapi/openapi.yaml -g ruby-sinatra -o ../generated/ruby-sinatra",
 ]
 
 [tasks."generate:check"]
-description = "Сгенерированное совпадает с контрактом (ручные правки openapi/ запрещены)"
+description = "Сгенерированное совпадает с контрактом (ручные правки openapi/, sdk/ и generated/ запрещены)"
 depends = ["generate"]
 run = '''
-if [ -n "$(git status --porcelain -- openapi frontend/src/sdk)" ]; then
-  git status --short -- openapi frontend/src/sdk
-  echo "generate:check: openapi/ или frontend/src/sdk/ отличаются от contract/main.tsp; fix: правь contract/main.tsp, запусти mise run generate и закоммить результат"
+if [ -n "$(git status --porcelain -- openapi frontend/src/sdk generated/ruby-sinatra)" ]; then
+  git status --short -- openapi frontend/src/sdk generated/ruby-sinatra
+  echo "generate:check: openapi/, frontend/src/sdk/ или generated/ruby-sinatra/ отличаются от contract/main.tsp; fix: правь contract/main.tsp, запусти mise run generate и закоммить результат"
   exit 1
 fi
 '''
@@ -75,7 +78,7 @@ run = "bundle exec rubocop"
 
 [tasks."lint:ast"]
 description = "Правила проекта (ast-grep) и их тесты"
-run = ["ast-grep test --skip-snapshot-tests", "ast-grep scan"]
+run = ["ast-grep test --skip-snapshot-tests", "ast-grep scan --globs '!generated/**'"]
 
 [tasks."lint:openapi"]
 description = "Линт OpenAPI"

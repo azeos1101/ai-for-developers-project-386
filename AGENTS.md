@@ -1,7 +1,7 @@
 # AGENTS.md — Календарь звонков (учебный проект Хекслета)
 
 Сервис бронирования звонков. Бекенд: Ruby + Sinatra (JSON API + отдача собранного фронтенда из `frontend/dist`). Фронтенд: React (JSX) + Vite, TypeScript — только в генерируемом SDK. Хранение в памяти процесса (`Store` + `Mutex` для атомарности проверки конфликтов).
-API проектируется контрактом: `contract/main.tsp` (TypeSpec) → `openapi/openapi.yaml` (генерируется) → `frontend/src/sdk/` (генерируется).
+API проектируется контрактом: `contract/main.tsp` (TypeSpec) → `openapi/openapi.yaml` (генерируется) → `frontend/src/sdk/` (клиентский SDK) и `generated/ruby-sinatra/` (серверные заготовки Sinatra, генерируются через OpenAPI Generator).
 Требования и зафиксированные параметры (окно 14 дней, 09:00–18:00 Europe/Moscow, шаг 30 мин, 409 при пересечении) — в `README.md`. Состояние и план по шагам — в `docs/plan.md`.
 
 ## Команды
@@ -16,7 +16,7 @@ API проектируется контрактом: `contract/main.tsp` (TypeSp
 ## Правила
 
 - Падение проверки печатает `rule N: …; fix: …` — исправляй ровно по `fix`, не обходи проверку.
-- `openapi/` и `frontend/src/sdk/` генерируются (`.gitattributes`). Руками не править: меняй `contract/main.tsp`, затем `mise run generate` (`generate:check` ловит расхождение).
+- `openapi/`, `frontend/src/sdk/` и `generated/ruby-sinatra/` генерируются (`.gitattributes`). Руками не править: меняй `contract/main.tsp`, затем `mise run generate` (`generate:check` ловит расхождение).
 - Меняешь API → сначала контракт, потом код и тесты. Код должен отвечать ровно по контракту (коды 201/409/422).
 - Исправляй причину, а не симптом: никаких `rescue nil`, пустых `rescue`, «значений по умолчанию» вместо ошибки (ast-grep-правила в `ast-grep/rules/`).
 - Тесты: minitest + rack-test, через HTTP-интерфейс приложения, без моков своего кода. Сначала тест, который падает, потом код.

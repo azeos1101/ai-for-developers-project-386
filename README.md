@@ -44,7 +44,7 @@ Booking:     id, meeting_type_id, name, email, date (YYYY-MM-DD),
 - **Ruby + Sinatra** — JSON API и раздача собранного фронтенда из `frontend/dist`.
 - **Хранение в памяти (`Store` + `Mutex`)** — без внешней базы данных; перезапуск процесса или контейнера очищает хранилище.
 - **React (JSX) + Vite** — одностраничный интерфейс; в режиме разработки Vite проксирует `/api` на Sinatra.
-- **TypeSpec → OpenAPI 3 → клиентский SDK** — контракт в `contract/main.tsp`, спецификация генерируется в `openapi/openapi.yaml`, клиент для фронтенда генерируется через `@hey-api/openapi-ts` в `frontend/src/sdk/`.
+- **TypeSpec → OpenAPI 3 → клиентский SDK и серверные заготовки** — контракт в `contract/main.tsp`, спецификация генерируется в `openapi/openapi.yaml`, клиент для фронтенда генерируется через `@hey-api/openapi-ts` в `frontend/src/sdk/`, серверные заготовки Sinatra — через OpenAPI Generator (`ruby-sinatra`) в `generated/ruby-sinatra/`.
 
 ## API и маршруты
 
@@ -72,7 +72,7 @@ mise run build          # сборка фронтенда в frontend/dist
 mise run run            # сервер на http://localhost:4567 (порт из PORT)
 mise run dev            # Vite в режиме разработки с прокси /api на :4567
 mise run setup          # загрузка демо-данных в запущенный сервер через API
-mise run generate       # TypeSpec → OpenAPI → клиентский SDK (при смене контракта)
+mise run generate       # TypeSpec → OpenAPI → SDK и заготовки Sinatra (при смене контракта)
 mise run check          # линтеры, rack-тесты, Playwright e2e, сверка SDK
 mise run check:contract # Schemathesis: контрактный фаззинг запущенного сервера
 mise run docker:smoke   # сборка Docker-образа и дымовая проверка

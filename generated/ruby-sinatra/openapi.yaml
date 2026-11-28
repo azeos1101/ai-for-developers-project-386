@@ -1,0 +1,560 @@
+openapi: 3.0.0
+info:
+  description: |-
+    Упрощённый сервис бронирования времени по мотивам Cal.com.
+
+    Правила предметной области (зафиксированы в контракте):
+    - Окно записи: 14 календарных дней, начиная с сегодняшнего (по Europe/Moscow), окно сдвигается со временем.
+    - Часы работы владельца: 09:00-18:00 Europe/Moscow (UTC+3).
+    - Шаг доступных стартов: 30 минут (09:00, 09:30, ..., слот должен целиком помещаться в рабочие часы).
+    - Длительность слота совпадает с длительностью выбранного типа встречи.
+    - Слот нельзя занять в прошлом: старт должен быть не раньше текущего момента.
+    - Пересечение интервалов запрещено, включая частичное наложение разных типов встреч.
+      Встреча может начинаться в момент окончания предыдущей.
+    - Правила действуют и для одновременных запросов: создаться может только одна бронь,
+      остальные получают 409 Conflict.
+  title: Call Booking Service
+  version: 1.0.0
+servers:
+- url: /
+paths:
+  /api/availability:
+    get:
+      description: |-
+        Доступность стартов конкретной даты: только старты с шагом 30 минут, целиком
+        влезающие в рабочие часы 09:00-18:00. Прошедшие старты сегодняшнего дня —
+        `available: false`. Неизвестный `meeting_type_id` — 404 not_found; дата в
+        прошлом, вне окна или неверного формата — 422 validation.
+      operationId: Api_getAvailability
+      parameters:
+      - description: Дата в формате YYYY-MM-DD
+        explode: false
+        in: query
+        name: date
+        required: true
+        schema:
+          pattern: "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          type: string
+        style: form
+      - description: Идентификатор типа встречи (слаг)
+        explode: false
+        in: query
+        name: meeting_type_id
+        required: true
+        schema:
+          pattern: "^[a-z0-9-]{1,64}$"
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Availability"
+          description: The request has succeeded.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+          description: Тип встречи с таким идентификатором не существует
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+          description: Отказ по формату поля или доменным правилам
+  /api/availability/days:
+    get:
+      description: |-
+        Счётчики свободных слотов по всем дням окна записи за один запрос.
+        Ответ содержит все 14 дней окна по возрастанию даты, включая дни с нулём
+        свободных слотов. Неизвестный `meeting_type_id` — 404 not_found;
+        неверный формат параметра — 422 validation.
+      operationId: Api_getAvailabilityDays
+      parameters:
+      - description: Идентификатор типа встречи (слаг)
+        explode: false
+        in: query
+        name: meeting_type_id
+        required: true
+        schema:
+          pattern: "^[a-z0-9-]{1,64}$"
+          type: string
+        style: form
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilitySummary"
+          description: The request has succeeded.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+          description: Тип встречи с таким идентификатором не существует
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+          description: Отказ по формату поля или доменным правилам
+  /api/bookings:
+    get:
+      description: |-
+        Предстоящие брони: только со стартом строго позже текущего момента
+        (Europe/Moscow), отсортированы по дате и началу по возрастанию;
+        пустой массив, когда записей нет.
+      operationId: Api_listBookings
+      parameters: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/Booking"
+                type: array
+          description: The request has succeeded.
+    post:
+      description: |-
+        Запись на слот. Формат полей и доменные правила (дата вне окна, старт в прошлом,
+        старт не на сетке 30 минут или не влезающий в часы, неизвестный
+        `meeting_type_id`) — 422 validation. Пересечение интервалов, включая частичное
+        наложение разных типов встреч и одновременные запросы, — 409 conflict;
+        при гонке создаётся ровно одна бронь.
+      operationId: Api_createBooking
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+          description: The request has succeeded and a new resource has been created
+            as a result.
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConflictError"
+          description: Время уже занято (фактический конфликт интервалов или гонка)
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+          description: Отказ по формату поля или доменным правилам
+  /api/health:
+    get:
+      description: Проверка живости сервиса
+      operationId: Api_health
+      parameters: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+          description: The request has succeeded.
+  /api/meeting-types:
+    get:
+      description: Список типов встреч
+      operationId: Api_listMeetingTypes
+      parameters: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/MeetingType"
+                type: array
+          description: The request has succeeded.
+    post:
+      description: |-
+        Создание типа встречи. `id` задаёт владелец — слаг `^[a-z0-9-]{1,64}$`.
+        Неверный формат `id`, названия или длительности (вне 30-240 или не кратна 30) —
+        422 validation; занятый `id` — 409 conflict.
+      operationId: Api_createMeetingType
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeetingTypeInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeetingType"
+          description: The request has succeeded and a new resource has been created
+            as a result.
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConflictError"
+          description: Время уже занято (фактический конфликт интервалов или гонка)
+        "422":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+          description: Отказ по формату поля или доменным правилам
+components:
+  schemas:
+    Availability:
+      description: |-
+        Доступность слотов на конкретную дату для типа встречи.
+
+          День содержит только старты с шагом 30 минут, чей слот целиком помещается
+          в рабочие часы; старты, не влезающие в часы, не возвращаются. Прошедшие старты
+          сегодняшнего дня возвращаются с `available: false`.
+      example:
+        date: date
+        meeting_type_id: meeting_type_id
+        slots:
+        - start: start
+          end: end
+          available: true
+        - start: start
+          end: end
+          available: true
+      properties:
+        date:
+          description: Дата в формате YYYY-MM-DD
+          pattern: "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          type: string
+        meeting_type_id:
+          description: Идентификатор типа встречи (слаг)
+          pattern: "^[a-z0-9-]{1,64}$"
+          type: string
+        slots:
+          description: "Все влезающие в рабочие часы старты дня с шагом 30 минут,\
+            \ помеченные доступностью"
+          items:
+            $ref: "#/components/schemas/Slot"
+          type: array
+      required:
+      - date
+      - meeting_type_id
+      - slots
+      type: object
+    AvailabilitySummary:
+      description: |-
+        Доступность по дням всего 14-дневного окна для типа встречи.
+
+          Содержит все дни окна по возрастанию даты, включая дни с нулём свободных слотов.
+      example:
+        meeting_type_id: meeting_type_id
+        days:
+        - date: date
+          available_count: 0
+        - date: date
+          available_count: 0
+      properties:
+        meeting_type_id:
+          description: Идентификатор типа встречи (слаг)
+          pattern: "^[a-z0-9-]{1,64}$"
+          type: string
+        days:
+          description: Все 14 дней окна по возрастанию даты
+          items:
+            $ref: "#/components/schemas/DayAvailability"
+          type: array
+      required:
+      - days
+      - meeting_type_id
+      type: object
+    Booking:
+      description: Бронь звонка
+      example:
+        id: 0
+        meeting_type_id: meeting_type_id
+        meeting_type_name: meeting_type_name
+        duration: 156
+        name: name
+        email: email
+        date: date
+        start: start
+        end: end
+        created_at: created_at
+      properties:
+        id:
+          description: Идентификатор брони
+          type: integer
+        meeting_type_id:
+          description: Тип встречи (слаг)
+          pattern: "^[a-z0-9-]{1,64}$"
+          type: string
+        meeting_type_name:
+          description: Название типа встречи (денормализовано для удобства клиента)
+          type: string
+        duration:
+          description: Длительность слота в минутах
+          maximum: 240
+          minimum: 30
+          multipleOf: 30
+          type: integer
+        name:
+          description: Имя гостя
+          minLength: 1
+          type: string
+        email:
+          description: Email гостя
+          minLength: 3
+          type: string
+        date:
+          description: "Дата слота, YYYY-MM-DD"
+          pattern: "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          type: string
+        start:
+          description: "Начало слота, HH:MM"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          type: string
+        end:
+          description: "Конец слота, HH:MM"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          type: string
+        created_at:
+          description: "Момент создания брони, ISO 8601"
+          type: string
+      required:
+      - created_at
+      - date
+      - duration
+      - email
+      - end
+      - id
+      - meeting_type_id
+      - meeting_type_name
+      - name
+      - start
+      type: object
+    BookingInput:
+      description: Запрос на создание брони
+      example:
+        meeting_type_id: meeting_type_id
+        name: name
+        email: email
+        date: date
+        start: start
+      properties:
+        meeting_type_id:
+          description: Тип встречи (слаг)
+          pattern: "^[a-z0-9-]{1,64}$"
+          type: string
+        name:
+          description: Имя гостя
+          minLength: 1
+          type: string
+        email:
+          description: Email гостя
+          minLength: 3
+          type: string
+        date:
+          description: "Дата слота, YYYY-MM-DD"
+          pattern: "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          type: string
+        start:
+          description: "Начало слота, HH:MM (Europe/Moscow), шаг 30 минут"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          type: string
+      required:
+      - date
+      - email
+      - meeting_type_id
+      - name
+      - start
+      type: object
+    ConflictError:
+      description: Время уже занято (фактический конфликт интервалов или гонка)
+      example:
+        code: conflict
+        message: message
+      properties:
+        code:
+          description: Причина отказа
+          enum:
+          - conflict
+          type: string
+        message:
+          description: Человекочитаемое объяснение отказа
+          type: string
+      required:
+      - code
+      - message
+      type: object
+    DayAvailability:
+      description: Число свободных слотов одного дня окна записи
+      example:
+        date: date
+        available_count: 0
+      properties:
+        date:
+          description: Дата в формате YYYY-MM-DD
+          pattern: "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+          type: string
+        available_count:
+          description: "Число стартов, доступных для брони (целиком в рабочих часа\
+            х, не прошедшие, без пересечений)"
+          minimum: 0
+          type: integer
+      required:
+      - available_count
+      - date
+      type: object
+    ErrorCode:
+      description: Машинночитаемый код ошибки API
+      enum:
+      - validation
+      - not_found
+      - conflict
+      type: string
+    HealthStatus:
+      description: Состояние сервиса
+      example:
+        status: ok
+      properties:
+        status:
+          enum:
+          - ok
+          type: string
+      required:
+      - status
+      type: object
+    MeetingType:
+      description: "Тип встречи, заведённый владельцем календаря"
+      example:
+        id: id
+        name: name
+        description: description
+        duration: 46
+      properties:
+        id:
+          description: "Идентификатор типа встречи — слаг, который задаёт владелец"
+          pattern: "^[a-z0-9-]{1,64}$"
+          type: string
+        name:
+          description: "Название (например, «Созвон-знакомство»)"
+          minLength: 1
+          type: string
+        description:
+          description: Описание встречи
+          type: string
+        duration:
+          description: "Длительность встречи в минутах — от 30 до 240 включительно\
+            , кратна 30"
+          maximum: 240
+          minimum: 30
+          multipleOf: 30
+          type: integer
+      required:
+      - description
+      - duration
+      - id
+      - name
+      type: object
+    MeetingTypeInput:
+      description: Запрос на создание типа встречи; id задаёт владелец
+      example:
+        id: id
+        name: name
+        description: ""
+        duration: 46
+      properties:
+        id:
+          description: "Идентификатор типа встречи — слаг `^[a-z0-9-]{1,64}$` (нап\
+            ример, `intro-call`)"
+          pattern: "^[a-z0-9-]{1,64}$"
+          type: string
+        name:
+          description: Название встречи
+          minLength: 1
+          type: string
+        description:
+          default: ""
+          description: Описание встречи
+          type: string
+        duration:
+          description: "Длительность встречи в минутах — от 30 до 240 включительно\
+            , кратна 30"
+          maximum: 240
+          minimum: 30
+          multipleOf: 30
+          type: integer
+      required:
+      - duration
+      - id
+      - name
+      type: object
+    NotFoundError:
+      description: Тип встречи с таким идентификатором не существует
+      example:
+        code: not_found
+        message: message
+      properties:
+        code:
+          description: Причина отказа
+          enum:
+          - not_found
+          type: string
+        message:
+          description: Человекочитаемое объяснение отказа
+          type: string
+      required:
+      - code
+      - message
+      type: object
+    Slot:
+      description: Один слот дня в разрезе доступности
+      example:
+        start: start
+        end: end
+        available: true
+      properties:
+        start:
+          description: "Время начала слота, HH:MM (Europe/Moscow)"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          type: string
+        end:
+          description: "Время окончания слота, HH:MM (Europe/Moscow)"
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          type: string
+        available:
+          description: "true, если слот свободен и его можно забронировать"
+          type: boolean
+      required:
+      - available
+      - end
+      - start
+      type: object
+    ValidationError:
+      description: Отказ по формату поля или доменным правилам
+      example:
+        code: validation
+        message: message
+      properties:
+        code:
+          description: Причина отказа
+          enum:
+          - validation
+          type: string
+        message:
+          description: Человекочитаемое объяснение отказа
+          type: string
+      required:
+      - code
+      - message
+      type: object

@@ -1,3 +1,4 @@
 # Сгенерированные файлы: не править руками, источник — contract/main.tsp (mise run generate).
 openapi/** linguist-generated=true
 frontend/src/sdk/** linguist-generated=true
+generated/** linguist-generated=true

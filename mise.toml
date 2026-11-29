@@ -2,6 +2,8 @@
 [tools]
 ruby = "3.3.11"
 node = "25.9.0"
+# JRE для openapi-generator-cli (генерация серверных заготовок ruby-sinatra)
+java = "zulu-jre-21.54.201.0"
 ast-grep = "0.51.3"
 vacuum = "0.41.0"
 hk = "2.13.0"

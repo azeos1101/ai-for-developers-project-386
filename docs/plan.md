@@ -20,7 +20,15 @@
 
 **2026-11-20:** шаг 5 ✅ (этап E): тикеты #20–#32 реализованы Qwen через `implement-spec`, ветка `spec-19-booking` влита в master (bf43a6b); 57 rack-тестов (260 проверок), 30 e2e, Schemathesis (`mise run check:contract`) зелёный. Ревью Kimi нашло 2 ошибки валидации — исправлены до влития. release-please: ветка релиза создаётся; PR ждёт разрешения Actions создавать PR в настройках репозитория. Дальше — шаг 6 (Docker, деплой на VPS, Render в README).
 
-**2026-11-28:** шаг 6 ✅ (этап F, issue #33): ветка `step-6-docker` влита в master; многоэтапный `Dockerfile` (node 25.9.0 → ruby 3.3.11-slim, только production-гемы, не-root, `RACK_ENV=production`, старт по `PORT`) + `docker:smoke`; e2e удалённого сценария (`E2E_BASE_URL` + `test:e2e:remote`); шаблон MCP Render в `opencode.json`; стек `app` + `caddy` (`caddy:2-alpine` с авто-HTTPS Let's Encrypt) развёрнут на VPS по адресу <https://hexlet-ai-386.6411130.xyz>, `test:e2e:remote` зелёный, демо-данные загружены через `script/setup.rb`.
+**2026-11-28:** шаг 6 ✅ (этап F, issue #33): ветка `step-6-docker` влита в master; многоэтапный `Dockerfile` (node 25.9.0 → ruby 3.3.11-slim, только production-гемы, не-root, `RACK_ENV=production`, старт по `PORT`) + `docker:smoke`; e2e удалённого сценария (`E2E_BASE_URL` + `test:e2e:remote`); шаблон MCP Render в `opencode.json`; стек `app` + `caddy` (`caddy:2-alpine` с авто-HTTPS Let's Encrypt) развёрнут на VPS (`35.187.67.38`) по адресу <https://hexlet-ai-386.6411130.xyz>, `test:e2e:remote` зелёный; приведены в порядок `README.md`, `GLOSSARY.md`, `AGENTS.md`, `deploy/README.md` (`69abed7`). **Проект принят наставником Хекслета.**
+
+**2026-11-28 – 2026-11-29 (после приёмки, доработки и релиз `v1.0.0`):**
+- Реализованы обе рекомендации наставника:
+  1. Серверные заготовки `ruby-sinatra` (`@openapitools/openapi-generator-cli@2.44.0` / `7.28.0`) добавлены в `mise run generate` и `generate:check`, вывод в `generated/ruby-sinatra/` (`678daac`), `java = "zulu-jre-21.54.201.0"` закреплена в `mise.toml` (`9c1b592`).
+  2. Подпись часового пояса `МСК (Europe/Moscow, UTC+3)` рядом со слотами и на экране подтверждения, формат даты/времени в списке владельца — `29 ноября, 10:00–11:00 МСК` (`30dbe7e`, TDD по e2e).
+- Обновлённый Docker-образ выкачен на VPS, `test:e2e:remote` зелёный, хранилище очищено.
+- Влит релизный PR `#34`, `release-please` выпустил тег и GitHub Release **`v1.0.0`** (`fa87008`, `CHANGELOG.md`). CI (`check`, `hexlet-check`, `release-please`) зелёный.
+- **Отправная точка для 2-го проекта («Календарь звонков (продолжение)»):** релиз **`v1.0.0`** (коммит `fa87008` ветки `master`, 57 rack-тестов, 31 e2e, рабочий стенд <https://hexlet-ai-386.6411130.xyz>).
 
 Исходная таблица (на начало работ):
 
